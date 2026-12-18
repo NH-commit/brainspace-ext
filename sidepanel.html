@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brainspace</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div>
+          <h1>Brainspace</h1>
+          <p>Faktencheck &amp; Kontext</p>
+        </div>
+      </div>
+      <p id="count" class="count">0 Stellen</p>
+    </header>
+
+    <form id="settings" class="settings">
+      <label for="apiKey">xAI-API-Key</label>
+      <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="xai-…" />
+      <label for="model">Modell</label>
+      <input id="model" type="text" spellcheck="false" autocomplete="off" value="grok-4-fast" />
+      <div class="row">
+        <button type="submit">Speichern</button>
+        <p id="key-status" class="status">Noch kein API-Key gespeichert.</p>
+      </div>
+      <p class="hint">Der Key bleibt in chrome.storage.local auf diesem Gerät und landet nicht im Repo.</p>
+    </form>
+
+    <div class="pdfbox">
+      <label class="check">
+        <input id="pdf-handler" type="checkbox" checked />
+        PDFs in Brainspace öffnen
+      </label>
+      <button id="open-pdf" type="button">PDF-Datei wählen</button>
+      <p class="hint">Ein heruntergeladenes PDF in Brave landet dann im Leser. Markieren und Alt+F, wie auf einer Webseite.</p>
+    </div>
+
+    <div class="actions">
+      <button id="copy" type="button">Protokoll als Markdown kopieren</button>
+      <button id="clear" type="button" class="danger">Verlauf leeren</button>
+    </div>
+    <p id="action-status" class="status" role="status"></p>
+
+    <section id="list" class="list" aria-live="polite"></section>
+
+    <footer class="foot">
+      <p>Markieren löst nichts aus. Alt+F versteht die Stelle selbst, oder Rechtsklick.</p>
+    </footer>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

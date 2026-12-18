@@ -1,0 +1,188 @@
+:root {
+  color-scheme: dark;
+  --bg: #2a2c31;
+  --bar: #16171b;
+  --text: #f3efe6;
+  --muted: #b7b1a6;
+  --line: rgba(243, 239, 230, 0.12);
+  --amber: #e8a54b;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 16px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+
+.titleblock { min-width: 0; flex: 1; }
+
+.kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta, #zoom-label {
+  margin: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.zoom, .open {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button, .open {
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #1b1c20;
+  color: var(--text);
+  padding: 0 10px;
+  font: 600 13px/1 "Segoe UI", system-ui, sans-serif;
+}
+
+button { cursor: pointer; min-width: 32px; }
+
+.open {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.open[hidden] { display: none; }
+
+.open input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.status {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--muted);
+  background: #22242a;
+}
+
+.status[hidden] { display: none; }
+
+#pages {
+  flex: 1;
+  overflow: auto;
+  padding: 18px 12px 48px;
+}
+
+.page {
+  position: relative;
+  margin: 0 auto 16px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+
+.page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.textLayer {
+  color-scheme: only light;
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 1;
+}
+
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+
+.textLayer {
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.textLayer .markedContent { display: contents; }
+
+.textLayer ::selection {
+  background: rgba(232, 165, 75, 0.45);
+  color: transparent;
+}
+
+.textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+
+.textLayer.selecting .endOfContent { top: 0; }
+
+.empty {
+  max-width: 420px;
+  margin: 48px auto;
+  color: var(--text);
+  text-align: center;
+}

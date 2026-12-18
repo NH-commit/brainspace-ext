@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Brainspace",
+  "version": "1.1.0",
+  "description": "Asynchroner Grok-Faktencheck und Kontext. Markieren unterbricht nicht – Alt+F oder Rechtsklick. Liest auch PDFs.",
+  "minimum_chrome_version": "116",
+  "permissions": ["contextMenus", "activeTab", "storage", "sidePanel", "scripting"],
+  "host_permissions": ["https://api.x.ai/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Brainspace-Protokoll öffnen",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "mime_types_handler": {
+    "application/pdf": {
+      "handler_url": "viewer.html",
+      "can_embed": false
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; worker-src 'self'"
+  },
+  "commands": {
+    "factcheck": {
+      "suggested_key": {
+        "default": "Alt+F",
+        "mac": "Alt+F"
+      },
+      "description": "Markierung verstehen: Kontext oder Faktencheck"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

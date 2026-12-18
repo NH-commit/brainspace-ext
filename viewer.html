@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brainspace PDF</title>
+    <link rel="stylesheet" href="viewer.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="titleblock">
+        <p class="kicker">Brainspace</p>
+        <h1 id="doc-title">PDF</h1>
+      </div>
+      <p id="page-label" class="meta">–</p>
+      <div class="zoom">
+        <button id="zoom-out" type="button" aria-label="Verkleinern">−</button>
+        <span id="zoom-label">Breite</span>
+        <button id="zoom-in" type="button" aria-label="Vergrößern">+</button>
+      </div>
+      <label class="open" id="open-wrap" hidden>
+        PDF öffnen
+        <input id="file" type="file" accept="application/pdf,.pdf" />
+      </label>
+    </header>
+    <p id="status" class="status" role="status">PDF wird geladen…</p>
+    <main id="pages" tabindex="-1"></main>
+    <script type="module" src="viewer.js"></script>
+    <script src="content.js"></script>
+  </body>
+</html>
