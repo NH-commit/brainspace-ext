@@ -12,6 +12,7 @@ const copyButton = document.querySelector("#copy");
 const clearButton = document.querySelector("#clear");
 const pdfHandler = document.querySelector("#pdf-handler");
 const openPdfButton = document.querySelector("#open-pdf");
+const selectionButton = document.querySelector("#selection-button");
 
 let entries = [];
 
@@ -186,8 +187,9 @@ async function load() {
     renderEntries([]);
     return;
   }
-  const bag = await chrome.storage.local.get(["apiKey", "model", "entries"]);
+  const bag = await chrome.storage.local.get(["apiKey", "model", "entries", "selectionButton"]);
   apiKeyInput.value = String(bag.apiKey || "");
+  selectionButton.checked = bag.selectionButton !== false;
   modelInput.value = String(bag.model || "").trim() || DEFAULT_MODEL;
   paintKey(String(bag.apiKey || "").trim());
   renderEntries(bag.entries);
@@ -259,6 +261,14 @@ pdfHandler.addEventListener("change", async () => {
   actionStatus.textContent = pdfHandler.checked
     ? "PDFs öffnen sich in Brainspace."
     : "PDFs öffnen sich wieder im Browser-Viewer.";
+});
+
+selectionButton.addEventListener("change", async () => {
+  if (!globalThis.chrome?.storage?.local) return;
+  await chrome.storage.local.set({ selectionButton: selectionButton.checked });
+  actionStatus.textContent = selectionButton.checked
+    ? "Symbol erscheint beim Markieren."
+    : "Symbol beim Markieren ausgeschaltet.";
 });
 
 openPdfButton.addEventListener("click", () => {

@@ -1,13 +1,15 @@
 # Brainspace
 
-Chrome-Extension (Manifest V3) für asynchronen Faktencheck und Kontext mit Grok. Markierter Text bleibt Markierung: es öffnet sich nichts, bis du **Alt+F** oder das **Rechtsklick-Menü** benutzt. Ein einzelnes Wort sowie Buch- und PDF-Stellen werden erklärt. Bei einem längeren Satz auf einer normalen Seite ist die Websuche eingeschaltet, und Grok entscheidet, ob die Stelle erklärt oder als Tatsache geprüft wird. Die Prüfung läuft im Hintergrund, unten rechts erscheint erst eine Lade-Pille, danach eine Ampel-Pille. Die Karte mit Fazit, Korrektur und Quellen öffnet sich erst beim Klick. Rückfragen beziehen sich nur auf diese eine Stelle. Alles landet im Sidepanel und lässt sich als Markdown kopieren.
+Chrome-Extension (Manifest V3) für asynchronen Faktencheck und Kontext mit Grok. Markierter Text bleibt Markierung: Neben der Markierung erscheint nur ein kleines Symbol, und die Prüfung startet erst, wenn du darauf klickst, **Alt+F** drückst oder das **Rechtsklick-Menü** benutzt. Grok erkennt an Seitentitel und Adresse, welche Hilfe gemeint ist: Nachrichten werden geprüft, Wikipedia und Lehrtexte werden erklärt, und gesucht wird dort nur bei zweifelhaften Zahlen oder Aussagen. Ein einzelnes Wort bekommt seine Bedeutung. Buch- und PDF-Stellen bekommen den roten Faden aus dem bisherigen Text, ohne Spoiler, wenn das Buch erkannt wird auch mit Hintergrund aus früheren Bänden. Die Prüfung läuft im Hintergrund, unten rechts erscheint erst eine Lade-Pille, danach eine Ampel-Pille. Die Karte mit Fazit, Korrektur und Quellen öffnet sich erst beim Klick. Rückfragen beziehen sich nur auf diese eine Stelle. Alles landet im Sidepanel und lässt sich als Markdown kopieren.
 
 Kein Build, kein npm. Ordner entpacken und in Chrome laden.
 
 ## Features
 
-- Auswahl allein öffnet nie ein Popup.
-- **Alt+F** oder Rechtsklick „Brainspace: Markierung verstehen“. Ein einzelnes Wort sowie Buch- und PDF-Stellen werden ohne Websuche erklärt. Ein längerer Satz auf einer normalen Seite läuft mit Websuche; Grok entscheidet dann, ob eine Tatsache geprüft oder die Stelle nur erklärt wird.
+- Auswahl allein startet keine Prüfung und öffnet kein Popup.
+- Symbol neben der Markierung: ein kleiner runder Knopf am Ende der Auswahl, kein Menü. Ein Klick startet dieselbe Prüfung wie Alt+F. Er verschwindet beim Scrollen, Tippen, bei einem Klick daneben oder nach vier Sekunden. In Eingabefeldern erscheint er nicht. Im Sidepanel lässt er sich mit „Symbol beim Markieren zeigen“ abschalten.
+- **Alt+F** oder Rechtsklick „Brainspace: Markierung verstehen“. Ein einzelnes Wort sowie Buch- und PDF-Stellen werden ohne Websuche erklärt. Ein längerer Satz auf einer normalen Seite läuft mit eingeschalteter Websuche. Grok liest den Seitentyp aus Titel und Adresse: Nachrichten, Kommentare und Pressemitteilungen werden geprüft, Wikipedia, Lehrtexte, Dokumentation und Paper werden erklärt. Dort wird nur bei zweifelhaften Zahlen oder Aussagen gesucht.
+- Liegt Grok daneben, steuert der Mini-Chat nach: „einfacher erklären“ liefert eine neue Erklärung, „stimmt das?“ oder „Quelle?“ prüft mit Websuche.
 - Lade-Pille, dann Status-Pille (`FALSCH – ansehen`). Karte, Quellen und Mini-Chat sitzen in einem offenen Shadow DOM, damit Seiten-CSS sie nicht zerreißt.
 - API-Calls nur im Service Worker gegen `https://api.x.ai/v1/responses`.
 - API-Key und Modell nur in `chrome.storage.local`. Standardmodell: `grok-4-fast`. Der alte Name wird als `grok-4.3` aufgerufen: ohne Nachdenken beim Erklären, mit wenig Nachdenken bei der Websuche. `grok-4.7` wird mit wenig Nachdenken aufgerufen.
@@ -26,18 +28,19 @@ Offene Tabs danach einmal neu laden. Unter `chrome://extensions/shortcuts` siehs
 ## Demo für die Jury
 
 1. Sidepanel öffnen und den Key speichern.
-2. Einen Nachrichtenartikel oder Wikipedia-Eintrag öffnen.
-3. Einen Satz mit Zahl, Datum oder harter Behauptung markieren und **Alt+F** drücken. Weiterlesen. Unten rechts zuerst „Grok liest…“, dann „Grok sucht…“, danach zum Beispiel `FALSCH – ansehen`.
+2. Einen Nachrichtenartikel öffnen.
+3. Einen Satz mit Zahl, Datum oder harter Behauptung markieren. Neben der Markierung erscheint das Brainspace-Symbol. Darauf klicken oder **Alt+F** drücken. Weiterlesen. Unten rechts zuerst „Grok liest…“, dann „Grok sucht…“, danach zum Beispiel `FALSCH – ansehen`.
 4. Pille anklicken. Karte zeigt Fazit, die korrigierte Zahl und Quellen. Eine Rückfrage stellen, etwa „Welche Primärquelle?“.
-5. Einen Fachbegriff markieren und **Alt+F** drücken. Die Pille zeigt `KONTEXT – ansehen`.
-6. Im Sidepanel **Protokoll als Markdown kopieren**.
-7. Ein PDF mit echtem Text herunterladen und in Brave öffnen. Es erscheint der Brainspace-Leser. Ein Wort markieren und **Alt+F** drücken.
+5. Einen Wikipedia-Eintrag öffnen, etwa [Gravity assist](https://en.wikipedia.org/wiki/Gravity_assist), einen schwierigen Absatz markieren und **Alt+F** drücken. Die Pille zeigt `KONTEXT – ansehen`, die Karte erklärt den Absatz einfach.
+6. Einen Fachbegriff markieren und **Alt+F** drücken. Die Pille zeigt `KONTEXT – ansehen`.
+7. Im Sidepanel **Protokoll als Markdown kopieren**.
+8. Ein PDF mit echtem Text herunterladen und in Brave öffnen. Es erscheint der Brainspace-Leser. Ein Wort markieren und **Alt+F** drücken.
 
-Alternativ denselben Ablauf über das Rechtsklick-Menü.
+Alternativ denselben Ablauf über das Rechtsklick-Menü. Wer das Symbol nicht möchte, schaltet es im Sidepanel ab; Alt+F und Rechtsklick bleiben.
 
 ## Hinweise
 
-- Es wird nur Text an xAI geschickt, den du aktiv prüfst, plus Seitentitel, URL und der Text bis zu dieser Stelle. Auf einer Buchseite und im PDF-Leser ist das ein längeres Stück davor, bis 28.000 Zeichen, endend an der Markierung. Bei einer Websuche auf einer normalen Seite gehen nur die letzten 6.000 Zeichen mit, bei einer Erklärung ohne Websuche die letzten 8.000 Zeichen. Die Antwort soll frühere Stellen erklären, auf die der Absatz anspielt, und nichts verraten, was danach kommt.
+- Es wird nur Text an xAI geschickt, den du aktiv prüfst, plus Seitentitel, URL und der Text bis zu dieser Stelle. Auf einer Buchseite und im PDF-Leser ist das ein längeres Stück davor, bis 28.000 Zeichen, endend an der Markierung. Bei einer Websuche auf einer normalen Seite gehen nur die letzten 6.000 Zeichen mit, bei einer Erklärung ohne Websuche die letzten 8.000 Zeichen. Die Antwort soll frühere Stellen erklären, auf die der Absatz anspielt, und nichts verraten, was danach kommt. Erkennt Grok Buch und Band sicher, darf es Hintergrund aus früheren Bänden derselben Reihe nutzen, sonst nur den mitgeschickten Text.
 - Der Key wird nie ins Repo geschrieben. Lege keine `.env` an.
 - Funktioniert auf normalen Webseiten mit DOM-Text und in PDFs mit Textebene. Kein Overlay auf `chrome://`-Seiten oder in Google Docs (Canvas). Gescannte PDFs ohne Text lassen sich nicht markieren.
 - PDF-Übergabe braucht Chrome oder Brave mit Chromium 151 oder neuer. Ältere Versionen ignorieren den Leser; dann im Sidepanel **PDF-Datei wählen**.

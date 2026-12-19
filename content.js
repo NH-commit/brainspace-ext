@@ -181,10 +181,31 @@ function bootBrainspace() {
     }
     .ask button:disabled { opacity: 0.55; cursor: default; }
     .hostline { margin: 0; color: #8d877c; font-size: 11px; }
+    .spark {
+      position: fixed;
+      width: 28px;
+      height: 28px;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(243, 239, 230, 0.22);
+      border-radius: 999px;
+      background: #1b1c20;
+      color: #e8a54b;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+      cursor: pointer;
+      animation: bs-pop .12s ease-out;
+    }
+    .spark:hover { background: #24262c; border-color: rgba(232, 165, 75, 0.7); }
+    .spark svg { width: 14px; height: 14px; fill: currentColor; }
+    .spark[hidden] { display: none !important; }
     @keyframes bs-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     @keyframes bs-pulse { 50% { transform: scale(0.72); opacity: 0.45; } }
+    @keyframes bs-pop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) {
-      .job, .dot { animation: none !important; }
+      .job, .dot, .spark { animation: none !important; }
     }
   `;
 
@@ -210,6 +231,168 @@ function bootBrainspace() {
     host.addEventListener("mousedown", (event) => event.stopPropagation());
     host.addEventListener("click", (event) => event.stopPropagation());
     window.addEventListener("keydown", onKeydown, true);
+    watchSelection();
+  }
+
+  let spark = null;
+  let sparkEnabled = true;
+  let sparkShowTimer = 0;
+  let sparkHideTimer = 0;
+
+  function watchSelection() {
+    try {
+      chrome.storage.local.get("selectionButton", (bag) => {
+        if (chrome.runtime.lastError) return;
+        sparkEnabled = bag?.selectionButton !== false;
+        if (!sparkEnabled) hideSpark();
+      });
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area !== "local" || !changes.selectionButton) return;
+        sparkEnabled = changes.selectionButton.newValue !== false;
+        if (!sparkEnabled) hideSpark();
+      });
+    } catch {
+      /* storage is gone after an extension update until the tab reloads */
+    }
+    document.addEventListener("mouseup", onSelectionEnd, true);
+    document.addEventListener("touchend", onSelectionEnd, true);
+    document.addEventListener("selectionchange", () => {
+      const selection = window.getSelection?.();
+      if (!selection || selection.isCollapsed) hideSpark();
+    });
+    window.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (!event.composedPath().includes(host)) hideSpark();
+      },
+      true
+    );
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if (!event.composedPath().includes(host)) hideSpark();
+      },
+      true
+    );
+    window.addEventListener("scroll", onSparkScroll, { capture: true, passive: true });
+    window.addEventListener("resize", hideSpark);
+  }
+
+  function onSelectionEnd(event) {
+    if (!sparkEnabled || !shadow) return;
+    if (typeof event.button === "number" && event.button !== 0) return;
+    if (event.composedPath().includes(host)) return;
+    window.clearTimeout(sparkShowTimer);
+    sparkShowTimer = window.setTimeout(showSpark, 150);
+  }
+
+  function onSparkScroll(event) {
+    if (!spark || spark.hidden) return;
+    const target = event.target;
+    const anchor = window.getSelection?.()?.anchorNode;
+    // Carousels scroll on their own; only a scroll that moves the selection counts.
+    if (target === document || target === document.documentElement || target === document.body || (anchor && target?.contains?.(anchor))) {
+      hideSpark();
+    }
+  }
+
+  function showSpark() {
+    if (!sparkEnabled || !shadow) return;
+    const selection = window.getSelection?.();
+    if (!selection || selection.isCollapsed || !selection.rangeCount || !selection.toString().trim()) {
+      hideSpark();
+      return;
+    }
+    if (inEditable(selection)) {
+      hideSpark();
+      return;
+    }
+    const rect = selectionEndRect(selection.getRangeAt(0));
+    if (!rect) {
+      hideSpark();
+      return;
+    }
+    if (!spark) spark = buildSpark();
+    const size = 28;
+    const gap = 6;
+    const { width, height } = viewportSize();
+    const left = Math.min(Math.max(8, rect.right + gap), width - size - 8);
+    let top = rect.bottom + gap;
+    if (top + size > height - 8) top = rect.top - size - gap;
+    top = Math.min(Math.max(8, top), height - size - 8);
+    spark.style.left = left + "px";
+    spark.style.top = top + "px";
+    spark.hidden = false;
+    armSparkHide();
+  }
+
+  function hideSpark() {
+    window.clearTimeout(sparkShowTimer);
+    window.clearTimeout(sparkHideTimer);
+    if (spark) spark.hidden = true;
+  }
+
+  function armSparkHide() {
+    window.clearTimeout(sparkHideTimer);
+    sparkHideTimer = window.setTimeout(hideSpark, 4000);
+  }
+
+  function inEditable(selection) {
+    const active = document.activeElement;
+    if (active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)) return true;
+    let node = selection.anchorNode;
+    if (node?.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    return Boolean(node?.isContentEditable || node?.closest?.("input, textarea"));
+  }
+
+  function selectionEndRect(range) {
+    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 || rect.height > 0);
+    const rect = rects.at(-1) || range.getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) return null;
+    if (rect.bottom < 0 || rect.top > viewportSize().height) return null;
+    return rect;
+  }
+
+  function viewportSize() {
+    // In quirks mode documentElement reports the whole document, not the window.
+    const root = document.documentElement;
+    return {
+      width: Math.min(root.clientWidth || window.innerWidth, window.innerWidth),
+      height: Math.min(root.clientHeight || window.innerHeight, window.innerHeight)
+    };
+  }
+
+  function buildSpark() {
+    const button = el("button", "spark");
+    button.type = "button";
+    button.hidden = true;
+    button.title = "Mit Brainspace verstehen (Alt+F)";
+    button.setAttribute("aria-label", "Mit Brainspace verstehen (Alt+F)");
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", "M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z");
+    svg.append(path);
+    button.append(svg);
+    // Without preventDefault the click would clear the selection before start() reads it.
+    const keepSelection = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    button.addEventListener("pointerdown", keepSelection);
+    button.addEventListener("mousedown", keepSelection);
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      hideSpark();
+      start("auto", "");
+    });
+    button.addEventListener("mouseenter", () => window.clearTimeout(sparkHideTimer));
+    button.addEventListener("mouseleave", armSparkHide);
+    shadow.append(button);
+    return button;
   }
 
   function onKeydown(event) {

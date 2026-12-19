@@ -37,6 +37,10 @@
       </label>
       <button id="open-pdf" type="button">PDF-Datei wählen</button>
       <p class="hint">Ein heruntergeladenes PDF in Brave landet dann im Leser. Markieren und Alt+F, wie auf einer Webseite.</p>
+      <label class="check">
+        <input id="selection-button" type="checkbox" checked />
+        Symbol beim Markieren zeigen
+      </label>
     </div>
 
     <div class="actions">
@@ -48,7 +52,7 @@
     <section id="list" class="list" aria-live="polite"></section>
 
     <footer class="foot">
-      <p>Markieren löst nichts aus. Alt+F versteht die Stelle selbst, oder Rechtsklick.</p>
+      <p>Markieren startet nichts von selbst. Symbol neben der Markierung, Alt+F oder Rechtsklick.</p>
     </footer>
     <script src="sidepanel.js"></script>
   </body>
