@@ -231,8 +231,17 @@ function bootBrainspace() {
     host.addEventListener("mousedown", (event) => event.stopPropagation());
     host.addEventListener("click", (event) => event.stopPropagation());
     window.addEventListener("keydown", onKeydown, true);
+    window.addEventListener(
+      "contextmenu",
+      (event) => {
+        menuSpot = { x: event.clientX, y: event.clientY, target: event.composedPath()[0] };
+      },
+      true
+    );
     watchSelection();
   }
+
+  let menuSpot = null;
 
   let spark = null;
   let sparkEnabled = true;
@@ -442,7 +451,9 @@ function bootBrainspace() {
           context = "";
         }
       }
-      return pack(selectedText, context || pageTextThroughSelection(selection) || contextAround(selection, selectedText));
+      const data = pack(selectedText, context || pageTextThroughSelection(selection) || contextAround(selection, selectedText));
+      data.images = picturesIn(selection);
+      return data;
     }
     const fallback = String(fallbackText || "").replace(/\s+/g, " ").trim();
     if (fallback) return pack(fallback, fallback);
@@ -459,13 +470,113 @@ function bootBrainspace() {
     };
   }
 
-  function pageTextThroughSelection(selection) {
+  // The browser often leaves pictures out of the blue selection, but they still sit between its two ends.
+  function picturesIn(selection) {
     try {
-      if (!selection?.rangeCount || !document.body) return "";
+      if (isPdfReader() || !selection?.rangeCount) return [];
       const range = selection.getRangeAt(0);
+      const root = range.commonAncestorContainer;
+      if (!root.querySelectorAll) return [];
+      const out = [];
+      for (const node of root.querySelectorAll("img, video")) {
+        if (out.length >= 2) break;
+        if (!range.intersectsNode(node)) continue;
+        const box = node.getBoundingClientRect();
+        // Avatars, emoji and icons are not what the reader means.
+        if (box.width < 120 || box.height < 80) continue;
+        const image = pictureOf(node);
+        if (image && !out.some((item) => item.url === image.url)) out.push(image);
+      }
+      return out;
+    } catch {
+      return [];
+    }
+  }
+
+  function pictureOf(node) {
+    if (node.tagName === "VIDEO") {
+      const poster = usableImageUrl(node.poster) ? { url: node.poster, kind: "poster" } : null;
+      // An unstarted video usually shows its poster, and its first frame is often black.
+      if (poster && node.currentTime === 0) return poster;
+      const url = node.readyState >= 2 ? snapshot(node, node.videoWidth, node.videoHeight) : "";
+      return url ? { url, kind: "frame" } : poster;
+    }
+    const source = node.currentSrc || node.src || "";
+    if (usableImageUrl(source)) return { url: sharperUrl(source), kind: "image" };
+    const url = snapshot(node, node.naturalWidth, node.naturalHeight);
+    return url ? { url, kind: "image" } : null;
+  }
+
+  function usableImageUrl(url) {
+    return /^https:\/\//i.test(url || "") && !/\.(gif|svg|avif)(?:$|[?#])/i.test(url);
+  }
+
+  function sharperUrl(url) {
+    // X shows a small version in the timeline; text in screenshots needs the large one.
+    if (!/^https:\/\/pbs\.twimg\.com\/media\//i.test(url)) return url;
+    return url.replace(/([?&]name=)[^&]+/i, "$1large");
+  }
+
+  function snapshot(node, width, height) {
+    if (!width || !height) return "";
+    try {
+      const scale = Math.min(1, 1280 / Math.max(width, height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const pen = canvas.getContext("2d");
+      pen.fillStyle = "#fff";
+      pen.fillRect(0, 0, canvas.width, canvas.height);
+      pen.drawImage(node, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.82);
+    } catch {
+      /* Fremde Medien sperren das Auslesen. */
+      return "";
+    }
+  }
+
+  function findPicture(url) {
+    const same = (node) => node?.tagName === "IMG" && (node.currentSrc === url || node.src === url);
+    if (menuSpot) {
+      if (same(menuSpot.target)) return menuSpot.target;
+      const under = document.elementsFromPoint(menuSpot.x, menuSpot.y).find(same);
+      if (under) return under;
+    }
+    return [...document.images].find(same) || null;
+  }
+
+  function readPicture(url) {
+    const node = findPicture(url);
+    // The clicked address wins: currentSrc can still be the old picture while the page swaps it.
+    const image = usableImageUrl(url) ? { url: sharperUrl(url), kind: "image" } : node ? pictureOf(node) : null;
+    if (!image) return null;
+    const alt = String(node?.alt || "").replace(/\s+/g, " ").trim();
+    const named = alt.length > 3 && !/^(image|bild|photo|foto|picture)$/i.test(alt);
+    const label = named ? "Bild: " + clip(alt, 300) : "Bild auf der Seite" + (document.title ? ": " + clip(document.title, 200) : "");
+    const caption = node?.closest("figure")?.querySelector("figcaption")?.textContent.replace(/\s+/g, " ").trim() || "";
+    let context = "";
+    if (node?.parentNode) {
+      context = pageTextThrough(node.parentNode, [...node.parentNode.childNodes].indexOf(node) + 1);
+    }
+    if (caption && !context.endsWith(caption)) context += "\n\nBildunterschrift: " + caption;
+    const data = pack(label, context.trim());
+    data.images = [image];
+    data.picture = true;
+    return data;
+  }
+
+  function pageTextThroughSelection(selection) {
+    if (!selection?.rangeCount) return "";
+    const range = selection.getRangeAt(0);
+    return pageTextThrough(range.endContainer, range.endOffset);
+  }
+
+  function pageTextThrough(container, offset) {
+    try {
+      if (!document.body) return "";
       const before = document.createRange();
       before.selectNodeContents(document.body);
-      before.setEnd(range.endContainer, range.endOffset);
+      before.setEnd(container, offset);
       const box = document.createElement("div");
       box.append(before.cloneContents());
       box.querySelectorAll("script, style, noscript, svg, brainspace-root, #bs-host").forEach((node) => node.remove());
@@ -515,22 +626,22 @@ function bootBrainspace() {
 
   let reading = false;
 
-  async function start(mode, fallbackText) {
+  async function start(mode, fallbackText, imageUrl) {
     if (reading) return;
     reading = true;
     mount();
     let data = null;
     try {
-      data = await readSelection(fallbackText);
+      data = imageUrl ? readPicture(imageUrl) : await readSelection(fallbackText);
     } finally {
       reading = false;
     }
     if (!data || data.selectedText.length < 1) {
-      showToast("Erst Text markieren");
+      showToast(imageUrl ? "Bild nicht lesbar" : "Erst Text markieren");
       return;
     }
     const now = Date.now();
-    const key = mode + ":" + data.selectedText.slice(0, 180);
+    const key = mode + ":" + data.selectedText.slice(0, 180) + (imageUrl || "");
     if (lastTrigger.key === key && now - lastTrigger.at < 700) return;
     lastTrigger = { key, at: now };
 
@@ -543,7 +654,7 @@ function bootBrainspace() {
       busy: false,
       data,
       verdict: "WAIT",
-      waitLabel: "Grok liest…",
+      waitLabel: data.picture ? "Grok liest Bild…" : data.images?.length ? "Grok liest Text + Bild…" : "Grok liest…",
       headline: "",
       explanation: "",
       sources: [],
@@ -973,7 +1084,7 @@ function bootBrainspace() {
     const ranges = [];
     const seen = new Set();
     for (const entry of entries) {
-      if (!entry || entry.status !== "done" || !samePage(entry.pageUrl, key)) continue;
+      if (!entry || entry.picture || entry.status !== "done" || !samePage(entry.pageUrl, key)) continue;
       const selected = String(entry.selectedText || "").trim();
       if (!selected || seen.has(entry.id)) continue;
       seen.add(entry.id);
@@ -1137,7 +1248,7 @@ function bootBrainspace() {
     if (!msg || typeof msg !== "object") return;
     if (!forThisTab(msg)) return;
     if (msg.type === "TRIGGER") {
-      start("auto", msg.selectionText || "");
+      start("auto", msg.selectionText || "", msg.imageUrl || "");
       sendResponse({ ok: true });
       return;
     }

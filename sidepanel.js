@@ -80,6 +80,7 @@ function toMarkdown(items) {
     lines.push("- **Zeit:** " + formatTime(entry.createdAt));
     lines.push("- **Seite:** " + (entry.pageTitle || "(ohne Titel)"));
     if (entry.pageUrl) lines.push("- **URL:** " + entry.pageUrl);
+    if (entry.imageCount) lines.push("- **Bilder:** " + entry.imageCount + " mitgeschickt");
     lines.push("");
     lines.push("**Markierung**", "", quote(entry.selectedText), "");
     if (entry.context && entry.context !== entry.selectedText) {
