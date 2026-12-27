@@ -105,7 +105,7 @@ function toMarkdown(items) {
       lines.push("**Rückfragen**", "");
       for (const message of messages) {
         const who = message.role === "assistant" ? "Grok" : "Du";
-        lines.push("**" + who + ":** " + (message.content || ""), "");
+        lines.push("**" + who + (message.withImage ? " (mit Bild)" : "") + ":** " + (message.content || ""), "");
         for (const source of message.sources || []) {
           if (source?.url) lines.push(mdLink(source.title, source.url));
         }

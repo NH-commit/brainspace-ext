@@ -16,7 +16,7 @@ Text markieren, dann auf das Symbol neben der Markierung klicken, **Alt+F** drü
 
 - Fotos und Videos innerhalb einer Markierung gehen automatisch mit, höchstens zwei. Die Karte zeigt, was Grok darin erkannt hat.
 - Videos auf X ruft Grok selbst ab und sieht sie sich an. Das dauert länger und kostet extra. Von anderen Videos kommen ein Standbild und, falls vorhanden, die Untertitel an, von eingebetteten YouTube-Videos nur Titel und Vorschaubild.
-- Passt die Antwort nicht, hilft der Mini-Chat: „einfacher erklären“, „stimmt das?“ oder „Quelle?“.
+- Passt die Antwort nicht, hilft der Mini-Chat: „einfacher erklären“, „stimmt das?“ oder „Quelle?“. Ein kopiertes Bild lässt sich dort mit Strg+V einfügen.
 - Geprüfte Stellen bleiben auf der Seite dezent markiert.
 - Im Sidepanel liegen Verlauf, Markdown-Export, die Denkstufe (Schnell, Mittel, Gründlich) und die Schalter für Symbol und PDF-Leser. Einzelne Wörter laufen immer schnell.
 

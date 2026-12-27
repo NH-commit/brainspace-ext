@@ -162,6 +162,8 @@ function bootBrainspace() {
     .bubble .mini-sources { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
     .error { margin: 0; color: #f07167; font-size: 13px; line-height: 1.4; }
     .ask { display: flex; flex-direction: column; gap: 6px; }
+    .clip { display: flex; align-items: center; gap: 8px; color: #b7b1a6; font-size: 12px; }
+    .clip canvas { max-width: 96px; max-height: 56px; border-radius: 6px; border: 1px solid rgba(243, 239, 230, 0.14); }
     .ask input {
       flex: 1;
       min-width: 0;
@@ -184,6 +186,7 @@ function bootBrainspace() {
       cursor: pointer;
     }
     .ask button:disabled { opacity: 0.55; cursor: default; }
+    .clip .x { height: 22px; padding: 0; background: transparent; color: #b7b1a6; font-size: 14px; }
     .hostline { margin: 0; color: #8d877c; font-size: 11px; }
     .spark {
       position: fixed;
@@ -575,10 +578,10 @@ function bootBrainspace() {
     return url.replace(/([?&]name=)[^&]+/i, "$1large");
   }
 
-  function snapshot(node, width, height) {
+  function snapshot(node, width, height, max = 1280) {
     if (!width || !height) return "";
     try {
-      const scale = Math.min(1, 1280 / Math.max(width, height));
+      const scale = Math.min(1, max / Math.max(width, height));
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
@@ -788,12 +791,15 @@ function bootBrainspace() {
     const input = document.createElement("input");
     input.type = "text";
     input.maxLength = 500;
-    input.placeholder = "Rückfrage zu dieser Stelle…";
+    input.placeholder = "Rückfrage stellen oder Bild einfügen…";
     input.setAttribute("aria-label", "Rückfrage zu dieser Stelle");
     const send = el("button", "", "Senden");
     send.type = "submit";
     row.append(input, send);
-    form.append(row);
+    const clipRow = el("div", "clip");
+    clipRow.hidden = true;
+    form.append(clipRow, row);
+    input.addEventListener("paste", (event) => pastePicture(event, job, clipRow));
     card.append(head, verdict, headline, quote, hostline, seen, explanation, sources, chat, error, form);
     node.append(bar, card);
     stack.prepend(node);
@@ -915,16 +921,56 @@ function bootBrainspace() {
     chat.append(bubble);
   }
 
+  async function pastePicture(event, job, clipRow) {
+    const items = [...(event.clipboardData?.items || [])];
+    const file = items.find((item) => item.kind === "file" && /^image\//.test(item.type))?.getAsFile();
+    // Word and Excel put a picture next to copied text; there the text is meant.
+    if (!file || event.clipboardData.getData("text/plain").trim()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      const bitmap = await createImageBitmap(file);
+      const url = snapshot(bitmap, bitmap.width, bitmap.height, 1800);
+      if (!url) throw new Error("leer");
+      // A canvas, because some pages forbid data: images in their own rules.
+      const preview = document.createElement("canvas");
+      const scale = Math.min(1, 192 / bitmap.width, 112 / bitmap.height);
+      preview.width = Math.max(1, Math.round(bitmap.width * scale));
+      preview.height = Math.max(1, Math.round(bitmap.height * scale));
+      preview.getContext("2d").drawImage(bitmap, 0, 0, preview.width, preview.height);
+      bitmap.close();
+      const remove = el("button", "x", "×");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "Bild entfernen");
+      remove.addEventListener("click", () => clearPicture(job, clipRow));
+      job.pasted = url;
+      clipRow.replaceChildren(preview, el("span", "", "Bild geht mit der Rückfrage mit"), remove);
+      clipRow.hidden = false;
+    } catch {
+      clearPicture(job, clipRow);
+      job.error = "Dieses Bild ließ sich nicht einfügen.";
+      paint(job);
+    }
+  }
+
+  function clearPicture(job, clipRow) {
+    job.pasted = "";
+    clipRow.replaceChildren();
+    clipRow.hidden = true;
+  }
+
   function submitFollowup(job, input) {
-    const question = input.value.trim();
+    const image = job.pasted || "";
+    const question = input.value.trim() || (image ? "Was zeigt dieses Bild, und was bedeutet es für die Stelle?" : "");
     if (question.length < 2 || job.busy || job.phase !== "done") return;
     job.busy = true;
     job.error = "";
     job.messages.push({ role: "user", content: question });
-    appendBubble(job, { role: "user", content: question });
+    appendBubble(job, { role: "user", content: question + (image ? "\n(mit Bild)" : "") });
     input.value = "";
+    clearPicture(job, input.form.querySelector(".clip"));
     paint(job);
-    sendRuntime({ type: "FOLLOWUP", id: job.id, question, tabId: globalThis.__BRAINSPACE_TAB_ID__ }, (message) => {
+    sendRuntime({ type: "FOLLOWUP", id: job.id, question, image, tabId: globalThis.__BRAINSPACE_TAB_ID__ }, (message) => {
       job.busy = false;
       job.error = /invalidated/i.test(message)
         ? "Seite neu laden – die Extension wurde aktualisiert."
