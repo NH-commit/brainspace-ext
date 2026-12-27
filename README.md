@@ -14,10 +14,11 @@ Text markieren, dann auf das Symbol neben der Markierung klicken, **Alt+F** drü
 | Buch oder PDF | roter Faden aus dem bisherigen Text, ohne Spoiler |
 | Bild | Rechtsklick auf das Bild, „Brainspace: Bild verstehen“ |
 
-- Fotos und Videos innerhalb einer Markierung gehen automatisch mit, höchstens zwei. Von Videos kommt nur ein Standbild oder Vorschaubild an, kein Ton.
+- Fotos und Videos innerhalb einer Markierung gehen automatisch mit, höchstens zwei. Die Karte zeigt, was Grok darin erkannt hat.
+- Videos auf X ruft Grok selbst ab und sieht sie sich an. Das dauert länger und kostet extra. Von anderen Videos kommen ein Standbild und, falls vorhanden, die Untertitel an, von eingebetteten YouTube-Videos nur Titel und Vorschaubild.
 - Passt die Antwort nicht, hilft der Mini-Chat: „einfacher erklären“, „stimmt das?“ oder „Quelle?“.
 - Geprüfte Stellen bleiben auf der Seite dezent markiert.
-- Im Sidepanel liegen Verlauf, Markdown-Export und die Schalter für Symbol und PDF-Leser.
+- Im Sidepanel liegen Verlauf, Markdown-Export, die Denkstufe (Schnell, Mittel, Gründlich) und die Schalter für Symbol und PDF-Leser. Einzelne Wörter laufen immer schnell.
 
 ## Installation
 
@@ -32,12 +33,13 @@ Kein Build, kein npm.
 ## Datenschutz
 
 - API-Key, Modell und Verlauf liegen nur lokal in `chrome.storage.local`.
-- An xAI geht nur, was du aktiv prüfst: die Stelle, Seitentitel, Adresse, der Text davor und gegebenenfalls das Bild. Vom Text davor sind es bis zu 28.000 Zeichen bei Büchern und PDFs, sonst höchstens 8.000.
+- An xAI geht nur, was du aktiv prüfst: die Stelle, Seitentitel, Adresse, der Text davor und gegebenenfalls Bilder, Untertitel und der Link zum X-Beitrag. Vom Text davor sind es bis zu 28.000 Zeichen bei Büchern und PDFs, sonst höchstens 8.000.
 
 ## Grenzen
 
 - Kein Zugriff auf `chrome://`-Seiten, Google Docs und gescannte PDFs ohne Text.
 - PDFs öffnen sich ab Chromium 151 direkt im Brainspace-Leser, sonst über **PDF-Datei wählen** im Sidepanel. Bilder aus PDFs werden nicht mitgeschickt.
+- Andere eingebettete Player lassen sich nicht auslesen, geschützte X-Beiträge vermutlich auch nicht.
 - Bilder hinter einem Login sowie GIF und SVG klappen oft nicht. Eine Markierung wird dann nur mit Text geprüft.
 
 ## Aufbau

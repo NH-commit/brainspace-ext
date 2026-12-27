@@ -4,6 +4,7 @@ const DEFAULT_MODEL = "grok-4-fast";
 
 const apiKeyInput = document.querySelector("#apiKey");
 const modelInput = document.querySelector("#model");
+const effortSelect = document.querySelector("#effort");
 const keyStatus = document.querySelector("#key-status");
 const actionStatus = document.querySelector("#action-status");
 const count = document.querySelector("#count");
@@ -86,6 +87,7 @@ function toMarkdown(items) {
     if (entry.context && entry.context !== entry.selectedText) {
       lines.push("**Absatz**", "", quote(entry.context), "");
     }
+    if (entry.seen) lines.push(entry.videoWatched ? "**Im Video**" : "**Im Bild**", "", entry.seen, "");
     if (entry.explanation) lines.push("**Ergebnis**", "", entry.explanation, "");
     if (entry.error) lines.push("**Fehler**", "", entry.error, "");
     const sources = Array.isArray(entry.sources) ? entry.sources : [];
@@ -163,6 +165,7 @@ function renderEntries(next) {
     }
     card.append(page);
     if (entry.selectedText) card.append(el("blockquote", "quote", "„" + clip(entry.selectedText, 220) + "“"));
+    if (entry.seen) card.append(el("p", "meta", (entry.videoWatched ? "Im Video: " : "Im Bild: ") + entry.seen));
     if (entry.explanation) card.append(el("p", "explanation", entry.explanation));
     if (entry.error) card.append(el("p", "explanation", entry.error));
     const sources = el("ul", "sources");
@@ -188,8 +191,9 @@ async function load() {
     renderEntries([]);
     return;
   }
-  const bag = await chrome.storage.local.get(["apiKey", "model", "entries", "selectionButton"]);
+  const bag = await chrome.storage.local.get(["apiKey", "model", "effort", "entries", "selectionButton"]);
   apiKeyInput.value = String(bag.apiKey || "");
+  effortSelect.value = ["low", "medium", "high"].includes(bag.effort) ? bag.effort : "medium";
   selectionButton.checked = bag.selectionButton !== false;
   modelInput.value = String(bag.model || "").trim() || DEFAULT_MODEL;
   paintKey(String(bag.apiKey || "").trim());
@@ -262,6 +266,12 @@ pdfHandler.addEventListener("change", async () => {
   actionStatus.textContent = pdfHandler.checked
     ? "PDFs öffnen sich in Brainspace."
     : "PDFs öffnen sich wieder im Browser-Viewer.";
+});
+
+effortSelect.addEventListener("change", async () => {
+  if (!globalThis.chrome?.storage?.local) return;
+  await chrome.storage.local.set({ effort: effortSelect.value });
+  actionStatus.textContent = "Denkstufe gespeichert, gilt ab der nächsten Prüfung.";
 });
 
 selectionButton.addEventListener("change", async () => {

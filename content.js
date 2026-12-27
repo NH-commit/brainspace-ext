@@ -98,8 +98,10 @@ function bootBrainspace() {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      max-height: min(70vh, 540px);
+      max-height: min(75vh, 620px);
       overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(243, 239, 230, 0.28) transparent;
       background: #16171b;
       border: 1px solid rgba(243, 239, 230, 0.12);
       border-radius: 16px;
@@ -135,7 +137,9 @@ function bootBrainspace() {
       font-size: 12.5px;
       line-height: 1.4;
     }
-    .explanation { margin: 0; font-size: 13.5px; line-height: 1.45; color: #f3efe6; }
+    .explanation { margin: 0; font-size: 13.5px; line-height: 1.5; color: #f3efe6; white-space: pre-line; }
+    .seen { margin: 0; padding: 8px 10px; border-radius: 10px; background: #121317; color: #c8c2b6; font-size: 12.5px; line-height: 1.4; }
+    .seen b { color: #f3efe6; }
     .sources, .chat { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
     .sources a,
     .mini-sources a,
@@ -152,7 +156,7 @@ function bootBrainspace() {
     .sources a:hover,
     .mini-sources a:hover,
     a.source:hover { text-decoration: underline; }
-    .bubble { font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 10px; }
+    .bubble { font-size: 13px; line-height: 1.45; padding: 8px 10px; border-radius: 10px; white-space: pre-line; }
     .bubble.user { background: #2a2c33; align-self: flex-end; }
     .bubble.assistant { background: #121317; border: 1px solid rgba(243, 239, 230, 0.08); }
     .bubble .mini-sources { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
@@ -214,7 +218,7 @@ function bootBrainspace() {
     const style = document.createElement("style");
     style.setAttribute("data-brainspace", "");
     style.textContent =
-      "brainspace-root#bs-host{all:initial !important;position:fixed !important;right:16px !important;bottom:16px !important;z-index:2147483647 !important;width:min(360px,calc(100vw - 32px)) !important;pointer-events:none !important;display:block !important;}" +
+      "brainspace-root#bs-host{all:initial !important;position:fixed !important;right:16px !important;bottom:16px !important;z-index:2147483647 !important;width:min(500px,calc(100vw - 32px)) !important;pointer-events:none !important;display:block !important;}" +
       "::highlight(brainspace-checked){background-color:rgba(232,165,75,.28);text-decoration-line:underline;text-decoration-color:rgba(196,132,42,.8);text-decoration-thickness:1.5px;text-underline-offset:2px;}";
     (document.head || document.documentElement).appendChild(style);
 
@@ -452,7 +456,7 @@ function bootBrainspace() {
         }
       }
       const data = pack(selectedText, context || pageTextThroughSelection(selection) || contextAround(selection, selectedText));
-      data.images = picturesIn(selection);
+      Object.assign(data, await mediaIn(selection));
       return data;
     }
     const fallback = String(fallbackText || "").replace(/\s+/g, " ").trim();
@@ -471,26 +475,80 @@ function bootBrainspace() {
   }
 
   // The browser often leaves pictures out of the blue selection, but they still sit between its two ends.
-  function picturesIn(selection) {
+  async function mediaIn(selection) {
+    const media = { images: [], videos: [], captions: "", xPost: "" };
+    let video = null;
     try {
-      if (isPdfReader() || !selection?.rangeCount) return [];
+      if (isPdfReader() || !selection?.rangeCount) return media;
       const range = selection.getRangeAt(0);
       const root = range.commonAncestorContainer;
-      if (!root.querySelectorAll) return [];
-      const out = [];
-      for (const node of root.querySelectorAll("img, video")) {
-        if (out.length >= 2) break;
+      if (!root.querySelectorAll) return media;
+      for (const node of root.querySelectorAll("img, video, iframe")) {
+        if (media.images.length >= 2) break;
         if (!range.intersectsNode(node)) continue;
         const box = node.getBoundingClientRect();
         // Avatars, emoji and icons are not what the reader means.
         if (box.width < 120 || box.height < 80) continue;
-        const image = pictureOf(node);
-        if (image && !out.some((item) => item.url === image.url)) out.push(image);
+        if (node.tagName === "VIDEO" && !video) video = node;
+        const embed = node.tagName === "IFRAME" ? youtubeOf(node) : null;
+        if (embed) media.videos.push({ url: embed.url, title: embed.title });
+        const image = node.tagName === "IFRAME" ? embed?.image : pictureOf(node);
+        if (image && !media.images.some((item) => item.url === image.url)) media.images.push(image);
       }
-      return out;
+      if (video) {
+        media.xPost = xPostOf(video);
+        media.captions = await captionsOf(video);
+      }
     } catch {
-      return [];
+      /* Ohne Medien läuft die Prüfung mit dem Text weiter. */
     }
+    return media;
+  }
+
+  function youtubeOf(frame) {
+    const id = /^https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})(?:$|[?&/#])/.exec(frame.src || "")?.[1];
+    if (!id) return null;
+    const title = String(frame.title || "").trim();
+    return {
+      url: "https://www.youtube.com/watch?v=" + id,
+      title: /^youtube video player$/i.test(title) ? "" : title,
+      image: { url: "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg", kind: "poster" }
+    };
+  }
+
+  function xPostOf(video) {
+    if (!/(^|\.)(x|twitter)\.com$/i.test(location.hostname)) return "";
+    const link = video.closest("article")?.querySelector('a[href*="/status/"] time')?.closest("a");
+    const post = /\/(\w{1,20})\/status\/(\d+)/.exec(link?.href || location.href);
+    return post ? "https://x.com/" + post[1] + "/status/" + post[2] : "";
+  }
+
+  // Subtitles are the only way to know what is said: Grok gets no sound from here.
+  async function captionsOf(video) {
+    const tracks = [...(video.textTracks || [])].filter((track) => /^(captions|subtitles)$/.test(track.kind));
+    if (!tracks.length) return "";
+    const language = (document.documentElement.lang || "de").slice(0, 2).toLowerCase();
+    const track =
+      tracks.find((item) => item.mode === "showing") ||
+      tracks.find((item) => item.language?.toLowerCase().startsWith(language)) ||
+      tracks[0];
+    const before = track.mode;
+    // A disabled track has no cues; "hidden" loads them without showing anything.
+    if (before === "disabled") track.mode = "hidden";
+    for (let i = 0; i < 12 && !track.cues?.length; i++) await new Promise((resolve) => window.setTimeout(resolve, 100));
+    const lines = [];
+    let here = 0;
+    for (const cue of track.cues || []) {
+      const line = String(cue.text || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+      if (!line || line === lines.at(-1)) continue;
+      if (cue.startTime <= video.currentTime) here += line.length + 1;
+      lines.push(line);
+    }
+    if (before === "disabled") track.mode = "disabled";
+    const text = lines.join(" ");
+    if (text.length <= 6000) return text;
+    const from = Math.min(Math.max(0, here - 3500), text.length - 6000);
+    return text.slice(from, from + 6000);
   }
 
   function pictureOf(node) {
@@ -654,7 +712,7 @@ function bootBrainspace() {
       busy: false,
       data,
       verdict: "WAIT",
-      waitLabel: data.picture ? "Grok liest Bild…" : data.images?.length ? "Grok liest Text + Bild…" : "Grok liest…",
+      waitLabel: data.picture ? "Grok liest Bild…" : data.xPost || data.captions ? "Grok liest Text + Video…" : data.images?.length ? "Grok liest Text + Bild…" : "Grok liest…",
       headline: "",
       explanation: "",
       sources: [],
@@ -669,7 +727,7 @@ function bootBrainspace() {
       if (current?.phase === "loading") {
         failJob(id, "Zeitüberschreitung. Schau ins Sidepanel, falls die Antwort noch ankommt.");
       }
-    }, 120000);
+    }, 300000);
 
     sendRuntime({ type: "RUN", id, mode, payload: data, tabId: globalThis.__BRAINSPACE_TAB_ID__ }, (message) => {
       failJob(id, reloadHint(message));
@@ -719,6 +777,7 @@ function bootBrainspace() {
     const headline = el("h2", "headline");
     const quote = el("blockquote", "quote");
     const hostline = el("p", "hostline");
+    const seen = el("p", "seen");
     const explanation = el("p", "explanation");
     const sources = el("ul", "sources");
     const chat = el("div", "chat");
@@ -735,7 +794,7 @@ function bootBrainspace() {
     send.type = "submit";
     row.append(input, send);
     form.append(row);
-    card.append(head, verdict, headline, quote, hostline, explanation, sources, chat, error, form);
+    card.append(head, verdict, headline, quote, hostline, seen, explanation, sources, chat, error, form);
     node.append(bar, card);
     stack.prepend(node);
 
@@ -755,6 +814,7 @@ function bootBrainspace() {
       if (event.target === close) return;
       if (job.phase === "loading" || job.phase === "toast") return;
       job.open = !job.open;
+      if (job.open) closeOthers(job);
       paint(job);
     });
     form.addEventListener("submit", (event) => {
@@ -762,6 +822,15 @@ function bootBrainspace() {
       submitFollowup(job, input);
     });
     return node;
+  }
+
+  function closeOthers(job) {
+    for (const other of jobs.values()) {
+      if (other === job || !other.open) continue;
+      other.open = false;
+      // paint() would bring back a pill that was already dismissed.
+      if (!other.dismissed && shadow.getElementById(other.id)) paint(other);
+    }
   }
 
   function paint(job) {
@@ -795,6 +864,9 @@ function bootBrainspace() {
     const hostEl = node.querySelector(".hostline");
     hostEl.textContent = hostname(job.data?.pageUrl);
     hostEl.hidden = !hostEl.textContent;
+    const seenEl = node.querySelector(".seen");
+    seenEl.replaceChildren(el("b", "", job.videoWatched ? "Im Video: " : "Im Bild: "), job.seen || "");
+    seenEl.hidden = !job.seen;
     const explanationEl = node.querySelector(".explanation");
     explanationEl.textContent = job.explanation || "";
     explanationEl.hidden = !job.explanation;
@@ -1148,6 +1220,8 @@ function bootBrainspace() {
     job.verdict = entry.verdict || "UNKLAR";
     job.headline = entry.headline || "";
     job.explanation = entry.explanation || "";
+    job.seen = entry.seen || "";
+    job.videoWatched = Boolean(entry.videoWatched);
     job.sources = entry.sources || [];
     job.error = "";
     paint(job);

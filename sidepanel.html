@@ -23,6 +23,12 @@
       <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="xai-…" />
       <label for="model">Modell</label>
       <input id="model" type="text" spellcheck="false" autocomplete="off" value="grok-4-fast" />
+      <label for="effort">Denkstufe</label>
+      <select id="effort">
+        <option value="low">Schnell</option>
+        <option value="medium" selected>Mittel</option>
+        <option value="high">Gründlich, dauert länger</option>
+      </select>
       <div class="row">
         <button type="submit">Speichern</button>
         <p id="key-status" class="status">Noch kein API-Key gespeichert.</p>
